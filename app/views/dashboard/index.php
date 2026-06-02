@@ -164,7 +164,12 @@ const months    = trendData.map(r => r.month);
 const incomes   = trendData.map(r => parseFloat(r.income));
 const expenses  = trendData.map(r => parseFloat(r.expense));
 
-Chart.defaults.color = '#7B7F96';
+const isLightMode = document.body.classList.contains('light-mode');
+const textColor = isLightMode ? '#3D4065' : '#7B7F96';
+const gridColor = isLightMode ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+const donutBorder = isLightMode ? '#FFFFFF' : '#1A1D27';
+
+Chart.defaults.color = textColor;
 Chart.defaults.font.family = 'Inter, sans-serif';
 
 // Line Chart
@@ -185,8 +190,8 @@ if(lineCtx){
       responsive: true, maintainAspectRatio: false,
       plugins:{ legend:{ labels:{ boxWidth:10, padding:16 } } },
       scales:{
-        x:{ grid:{ color:'rgba(255,255,255,0.05)' } },
-        y:{ grid:{ color:'rgba(255,255,255,0.05)' }, ticks:{ callback: v => v.toLocaleString()+' MAD' } }
+        x:{ grid:{ color: gridColor }, ticks:{ color: textColor } },
+        y:{ grid:{ color: gridColor }, ticks:{ color: textColor, callback: v => v.toLocaleString()+' MAD' } }
       }
     }
   });
@@ -201,7 +206,7 @@ if(donutCtx && catData.length){
       labels: catData.map(c => c.name),
       datasets: [{ data: catData.map(c => parseFloat(c.total)),
         backgroundColor: catData.map(c => c.color),
-        borderColor: '#1A1D27', borderWidth: 2, hoverOffset: 6 }]
+        borderColor: donutBorder, borderWidth: 2, hoverOffset: 6 }]
     },
     options: {
       responsive: true, maintainAspectRatio: false, cutout: '70%',

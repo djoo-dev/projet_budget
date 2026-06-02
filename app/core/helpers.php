@@ -43,7 +43,7 @@ function verifyCsrf(): void
 /**
  * Formate un montant en devise locale.
  */
-function formatMoney(float $amount, string $currency = 'MAD'): string
+function formatMoney(float $amount, string $currency = 'TND'): string
 {
     return number_format($amount, 2, ',', ' ') . ' ' . $currency;
 }

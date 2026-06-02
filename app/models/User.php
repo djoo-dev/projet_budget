@@ -85,6 +85,36 @@ class User
         return $stmt->execute([$id]);
     }
 
+    /** Demander la suppression du compte (workflow CdC §5.2) */
+    public function requestDeletion(int $id): bool
+    {
+        $stmt = $this->db->prepare('UPDATE users SET deletion_requested=1 WHERE id=?');
+        return $stmt->execute([$id]);
+    }
+
+    /** Annuler la demande de suppression */
+    public function cancelDeletion(int $id): bool
+    {
+        $stmt = $this->db->prepare('UPDATE users SET deletion_requested=0 WHERE id=?');
+        return $stmt->execute([$id]);
+    }
+
+    /** Utilisateurs ayant demandé la suppression (admin) */
+    public function usersWithDeletionRequest(): array
+    {
+        return $this->db->query(
+            'SELECT id, name, email, role, created_at FROM users WHERE deletion_requested=1 ORDER BY name ASC'
+        )->fetchAll();
+    }
+
+    /** Tous les administrateurs du système */
+    public function allAdmins(): array
+    {
+        return $this->db->query(
+            "SELECT id, name, email FROM users WHERE role='admin' AND is_active=1"
+        )->fetchAll();
+    }
+
     /** Statistiques globales pour admin */
     public function stats(): array
     {

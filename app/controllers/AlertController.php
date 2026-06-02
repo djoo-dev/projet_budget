@@ -27,13 +27,14 @@ class AlertController
     {
         $userId = Auth::user()['id'];
         $ok     = $this->alertModel->markRead((int)$id, $userId);
-        echo json_encode(['success' => $ok]);
+        $count  = $this->alertModel->countUnread($userId);
+        echo json_encode(['success' => $ok, 'count' => $count]);
     }
 
     public function markAllRead(): void
     {
         $userId = Auth::user()['id'];
-        $this->alertModel->markAllRead($userId);
-        echo json_encode(['success' => true]);
+        $ok     = $this->alertModel->markAllRead($userId);
+        echo json_encode(['success' => $ok, 'count' => 0]);
     }
 }

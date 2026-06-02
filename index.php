@@ -57,15 +57,21 @@ $router->post('/categories/delete/{id}',    'CategoryController', 'delete');
 $router->get('/profile',                    'UserController', 'profile');
 $router->post('/profile/update',            'UserController', 'updateProfile');
 $router->post('/profile/password',          'UserController', 'changePassword');
+$router->post('/profile/request-deletion',  'UserController', 'requestDeletion');
+$router->post('/profile/cancel-deletion',   'UserController', 'cancelDeletion');
 
 // ---- Routes — Admin ----
 $router->get('/admin',                      'AdminController', 'dashboard');
 $router->get('/admin/users',                'AdminController', 'users');
+$router->get('/admin/budgets',              'AdminController', 'budgets');
 $router->post('/admin/users/toggle/{id}',   'AdminController', 'toggleUser');
 $router->post('/admin/users/role/{id}',     'AdminController', 'changeRole');
 $router->post('/admin/users/delete/{id}',   'AdminController', 'deleteUser');
+$router->post('/admin/users/approve-deletion/{id}', 'AdminController', 'approveDeletion');
+$router->post('/admin/users/reject-deletion/{id}',  'AdminController', 'rejectDeletion');
 
-// ---- Alertes (API JSON) ----
+// ---- Transactions — Export CSV ----
+$router->get('/transactions/export',         'TransactionController', 'exportCsv');
 $router->get('/alerts/unread',              'AlertController', 'unread');
 $router->post('/alerts/read/{id}',          'AlertController', 'markRead');
 $router->post('/alerts/read-all',           'AlertController', 'markAllRead');

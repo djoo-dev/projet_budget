@@ -3,7 +3,7 @@
 // Configuration Générale de l'Application
 // ============================================================
 
-define('APP_NAME',    'BudgetWise');
+define('APP_NAME',    'Stouchi');
 define('APP_VERSION', '1.0.0');
 define('BASE_URL',    'http://localhost/projet_sem2');
 define('ROOT_PATH',   dirname(__DIR__));

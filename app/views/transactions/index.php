@@ -9,10 +9,24 @@ require_once ROOT_PATH . '/app/views/templates/header.php';
     <h1>Transactions</h1>
     <p>Gérez et suivez tous vos mouvements financiers</p>
   </div>
-  <a href="<?= BASE_URL ?>/transactions/create" class="btn btn-primary">
-    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
-    Nouvelle transaction
-  </a>
+  <div style="display:flex;gap:.75rem;flex-wrap:wrap">
+    <?php
+      $exportParams = http_build_query(array_filter([
+        'type'        => $filters['type']        ?? '',
+        'category_id' => $filters['category_id'] ?? '',
+        'date_from'   => $filters['date_from']   ?? '',
+        'date_to'     => $filters['date_to']     ?? '',
+      ]));
+    ?>
+    <a href="<?= BASE_URL ?>/transactions/export<?= $exportParams ? '?'.$exportParams : '' ?>" class="btn btn-ghost" title="Exporter en CSV (compatible Excel)">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+      Exporter CSV
+    </a>
+    <a href="<?= BASE_URL ?>/transactions/create" class="btn btn-primary">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+      Nouvelle transaction
+    </a>
+  </div>
 </div>
 
 <!-- Summary -->

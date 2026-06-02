@@ -95,6 +95,13 @@ class AuthController
 
         $id   = $this->userModel->create($name, $email, $password);
         $user = $this->userModel->findById($id);
+
+        // Envoi d'un email de bienvenue (§5.2 CdC)
+        $subject = 'Bienvenue sur Stouchi !';
+        $body    = "Bonjour $name,\n\nVotre compte Stouchi a été créé avec succès.\nEmail : $email\n\nBonne gestion de votre budget !\n\nL'équipe Stouchi";
+        $headers = 'From: noreply@stouchi.local' . "\r\n" . 'X-Mailer: PHP/' . phpversion();
+        @mail($email, $subject, $body, $headers); // @ : silencieux en développement local
+
         Auth::login($user);
         Session::flash('success', 'Compte créé avec succès ! Bienvenue, ' . $name . ' !');
         redirect('/dashboard');

@@ -89,5 +89,28 @@ require_once ROOT_PATH . '/app/views/templates/header.php';
     </div>
   </div>
 </div>
+</div>
+
+<!-- Scripts pour les actions du profil (Menu flottant) -->
+<?php if ($user['role'] !== 'admin'): ?>
+<script>
+function toggleProfileActionsDropdown() {
+  const dropdown = document.getElementById('profileActionsDropdown');
+  if (dropdown) {
+    dropdown.classList.toggle('open');
+  }
+}
+
+// Fermer le menu si clic en dehors
+document.addEventListener('click', function(e) {
+  const dropdown = document.getElementById('profileActionsDropdown');
+  const btn = document.getElementById('btnProfileActions');
+  if (dropdown && btn && !btn.contains(e.target) && !dropdown.contains(e.target)) {
+    dropdown.classList.remove('open');
+  }
+});
+</script>
+<?php endif; ?>
 
 <?php require_once ROOT_PATH . '/app/views/templates/footer.php'; ?>
+

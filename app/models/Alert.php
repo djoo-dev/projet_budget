@@ -29,9 +29,11 @@ class Alert
         $stmt = $this->db->prepare(
             'SELECT a.*, b.name AS budget_name FROM alerts a
              LEFT JOIN budgets b ON a.budget_id=b.id
-             WHERE a.user_id=? ORDER BY a.created_at DESC LIMIT ?'
+             WHERE a.user_id=:user_id ORDER BY a.created_at DESC LIMIT :limit'
         );
-        $stmt->execute([$userId, $limit]);
+        $stmt->bindValue(':user_id', $userId, PDO::PARAM_INT);
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->execute();
         return $stmt->fetchAll();
     }
 
@@ -46,12 +48,14 @@ class Alert
     /** Créer une alerte */
     public function create(int $userId, ?int $budgetId, string $type, string $message): void
     {
-        // Éviter les doublons sur la même alerte dans les 24h
-        $stmt = $this->db->prepare(
-            'SELECT 1 FROM alerts WHERE user_id=? AND budget_id<=>? AND message=? AND created_at >= NOW() - INTERVAL 1 DAY LIMIT 1'
-        );
-        $stmt->execute([$userId, $budgetId, $message]);
-        if ($stmt->fetch()) return;
+        // Éviter les doublons uniquement pour les alertes de budget (budgetId non nul) dans les 24h
+        if ($budgetId !== null) {
+            $stmt = $this->db->prepare(
+                'SELECT 1 FROM alerts WHERE user_id=? AND budget_id=? AND message=? AND created_at >= NOW() - INTERVAL 1 DAY LIMIT 1'
+            );
+            $stmt->execute([$userId, $budgetId, $message]);
+            if ($stmt->fetch()) return;
+        }
 
         $this->db->prepare(
             'INSERT INTO alerts (user_id, budget_id, type, message) VALUES (?,?,?,?)'
@@ -84,13 +88,21 @@ class Alert
 
             $spent = $txModel->totalForBudget($budget['id']);
             $pct   = ($spent / $budget['total_limit']) * 100;
+            $pctRounded = round($pct, 1);
 
-            if ($pct >= 100) {
-                $this->create($userId, $budget['id'], 'danger',
-                    "Budget \"{$budget['name']}\" dépassé ! ({$pct}% utilisé)");
-            } elseif ($pct >= 80) {
-                $this->create($userId, $budget['id'], 'warning',
-                    "Budget \"{$budget['name']}\" proche de la limite ({$pct}% utilisé)");
+            if ($pct >= 80) {
+                $type = $pct >= 100 ? 'danger' : 'warning';
+                $label = $pct >= 100 ? 'dépassé !' : 'proche de la limite';
+                $message = "Budget \"{$budget['name']}\" {$label} ({$pctRounded}% utilisé)";
+
+                if ($budget['is_shared']) {
+                    $members = $budgetModel->members($budget['id']);
+                    foreach ($members as $member) {
+                        $this->create($member['user_id'], $budget['id'], $type, $message);
+                    }
+                } else {
+                    $this->create($userId, $budget['id'], $type, $message);
+                }
             }
         }
     }

@@ -1,6 +1,66 @@
 // ============================================================
-// BudgetWise — Main Application JavaScript
+// Stouchi — Main Application JavaScript
 // ============================================================
+
+// ── Theme (Dark / Light) — applied ASAP to avoid flash ────
+// NOTE: For auth pages (login/register), theme is applied via an inline script
+// in the <head> before this file loads. This IIFE handles the post-login layout.
+(function () {
+  if (localStorage.getItem('bw-theme') === 'light') {
+    document.body.classList.add('light-mode');
+  }
+})();
+
+/**
+ * Toggle between dark and light mode.
+ * Persists preference in localStorage.
+ * Works on both auth pages and authenticated pages.
+ */
+function toggleTheme() {
+  document.documentElement.classList.remove('lm-pre');
+  const body    = document.body;
+  const isLight = body.classList.toggle('light-mode');
+  localStorage.setItem('bw-theme', isLight ? 'light' : 'dark');
+
+  // ── Sync the topbar theme button icons (authenticated layout) ──
+  const iconMoon = document.querySelector('.theme-toggle .icon-moon');
+  const iconSun  = document.querySelector('.theme-toggle .icon-sun');
+  if (iconMoon && iconSun) {
+    iconMoon.style.display = isLight ? 'none'  : 'block';
+    iconSun.style.display  = isLight ? 'block' : 'none';
+  }
+
+  // ── Sync the auth page single-icon button ──
+  const authIcon = document.getElementById('auth-theme-icon');
+  if (authIcon) {
+    authIcon.innerHTML = isLight
+      ? '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>'
+      : '<path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/>';
+  }
+
+  // ── Update Chart.js colors (only if Chart.js is loaded) ──
+  if (typeof Chart !== 'undefined') {
+    const textColor = isLight ? '#3D4065' : '#7B7F96';
+    const gridColor = isLight ? 'rgba(0,0,0,0.06)' : 'rgba(255,255,255,0.05)';
+    Chart.defaults.color = textColor;
+    Object.values(Chart.instances).forEach(chart => {
+      // Gauge chart handles its datasets backgrounds in updates too
+      if (chart.config.type === 'doughnut' && chart.canvas.id === 'gaugeChart') {
+        const pct = chart.data.datasets[0].data[0];
+        const status = pct >= 100 ? 'danger' : (pct >= 80 ? 'warning' : 'success');
+        const colors = { success:'#00D4AA', warning:'#FFB347', danger:'#FF6B6B' };
+        chart.data.datasets[0].backgroundColor = [colors[status], isLight ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)'];
+      }
+      if (chart.options.scales) {
+        Object.values(chart.options.scales).forEach(scale => {
+          if (scale.grid)  scale.grid.color  = gridColor;
+          if (scale.ticks) scale.ticks.color = textColor;
+        });
+      }
+      chart.update();
+    });
+  }
+}
 
 // ── Sidebar (mobile) ──────────────────────────────────────
 function toggleSidebar() {
@@ -30,10 +90,24 @@ function toggleNotif() {
   dropdown.classList.toggle('open', notifOpen);
 }
 
+// ── Profile Actions Dropdown ──────────────────────────────
+let profileActionsOpen = false;
+
+function toggleProfileActionsDropdown() {
+  const dropdown = document.getElementById('profileActionsDropdown');
+  if (!dropdown) return;
+  profileActionsOpen = !profileActionsOpen;
+  dropdown.classList.toggle('open', profileActionsOpen);
+}
+
 document.addEventListener('click', (e) => {
   if (notifOpen && !e.target.closest('#notifBtn') && !e.target.closest('#notifDropdown')) {
     notifOpen = false;
     document.getElementById('notifDropdown')?.classList.remove('open');
+  }
+  if (profileActionsOpen && !e.target.closest('#btnProfileActions') && !e.target.closest('#profileActionsDropdown')) {
+    profileActionsOpen = false;
+    document.getElementById('profileActionsDropdown')?.classList.remove('open');
   }
 });
 
@@ -45,9 +119,64 @@ function markAllRead() {
     body: JSON.stringify({ _csrf: CSRF_TOKEN })
   })
   .then(r => r.json())
-  .then(() => {
-    document.querySelector('.notif-dot')?.remove();
-    showToast('Toutes les notifications marquées comme lues', 'success');
+  .then(data => {
+    if (data.success) {
+      // Remove count badge on bell
+      document.querySelector('.notif-count')?.remove();
+      // Mark all items visually as read
+      document.querySelectorAll('.notif-item.unread').forEach(item => {
+        item.classList.remove('unread');
+        item.querySelector('.notif-unread-dot')?.remove();
+      });
+      // Hide "Tout marquer lu" button
+      document.querySelector('.notif-read-all')?.remove();
+      showToast('Toutes les notifications marquées comme lues', 'success');
+    }
+  })
+  .catch(() => {});
+}
+
+// ── Mark a single alert as read ───────────────────────────
+function markOneRead(id) {
+  const item = document.getElementById('notif-' + id);
+  if (!item || !item.classList.contains('unread')) return;
+
+  fetch(BASE_URL + '/alerts/read/' + id, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+    body: JSON.stringify({ _csrf: CSRF_TOKEN })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success) {
+      item.classList.remove('unread');
+      item.querySelector('.notif-unread-dot')?.remove();
+      
+      const badge = document.querySelector('.notif-count');
+      const readAllBtn = document.querySelector('.notif-read-all');
+
+      if (data.count !== undefined) {
+        if (data.count <= 0) {
+          badge?.remove();
+          readAllBtn?.remove();
+        } else {
+          if (badge) {
+            badge.textContent = data.count > 9 ? '9+' : data.count;
+          }
+        }
+      } else {
+        if (badge) {
+          const remaining = parseInt(badge.textContent, 10);
+          if (remaining <= 1 || isNaN(remaining)) {
+            badge.remove();
+            readAllBtn?.remove();
+          } else {
+            const next = remaining - 1;
+            badge.textContent = next > 9 ? '9+' : next;
+          }
+        }
+      }
+    }
   })
   .catch(() => {});
 }
@@ -110,16 +239,33 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// ── Auto-dismiss flash alerts ─────────────────────────────
+// ── Auto-dismiss flash alerts + sync theme icons on load ──────────
 document.addEventListener('DOMContentLoaded', () => {
-  const alerts = document.querySelectorAll('.alert');
-  alerts.forEach(alert => {
+  // Auto-dismiss flash alerts
+  document.querySelectorAll('.alert').forEach(alert => {
     setTimeout(() => {
       alert.style.transition = 'opacity .5s ease';
       alert.style.opacity = '0';
       setTimeout(() => alert.remove(), 500);
     }, 5000);
   });
+
+  // Sync sun/moon icons to current theme on first render
+  const isLight = document.body.classList.contains('light-mode');
+
+  // Authenticated layout: two separate SVG icons
+  const iconMoon = document.querySelector('.theme-toggle .icon-moon');
+  const iconSun  = document.querySelector('.theme-toggle .icon-sun');
+  if (iconMoon && iconSun) {
+    iconMoon.style.display = isLight ? 'none'  : 'block';
+    iconSun.style.display  = isLight ? 'block' : 'none';
+  }
+
+  // Auth pages: single icon toggled via innerHTML
+  const authIcon = document.getElementById('auth-theme-icon');
+  if (authIcon && isLight) {
+    authIcon.innerHTML = '<path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>';
+  }
 });
 
 // ── Number formatting ─────────────────────────────────────

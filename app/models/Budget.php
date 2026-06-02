@@ -164,4 +164,19 @@ class Budget
             'SELECT COUNT(*) AS total, SUM(is_shared=1) AS shared, SUM(is_shared=0) AS personal FROM budgets'
         )->fetch();
     }
+
+    /** Tous les budgets partagés du système (admin) */
+    public function allShared(): array
+    {
+        return $this->db->query(
+            "SELECT b.*, u.name AS owner_name,
+                    (SELECT COUNT(*) FROM budget_members WHERE budget_id=b.id) AS member_count,
+                    (SELECT COALESCE(SUM(t.amount),0) FROM transactions t WHERE t.budget_id=b.id AND t.type='expense') AS total_spent
+             FROM budgets b
+             JOIN users u ON b.owner_id=u.id
+             WHERE b.is_shared=1
+             ORDER BY b.created_at DESC"
+        )->fetchAll();
+    }
 }
+

@@ -5,7 +5,37 @@ require_once ROOT_PATH . '/app/views/templates/header.php';
 ?>
 <div class="page-header">
   <div class="page-header-left"><h1>Gestion des Utilisateurs</h1><p><?= count($users) ?> utilisateurs enregistrés</p></div>
+  <a href="<?= BASE_URL ?>/admin/budgets" class="btn btn-ghost">
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M9 7h6m0 10v-3m-3 3h.01M9 17h.01M9 14h.01M12 14h.01M15 11h.01M12 11h.01M9 11h.01M7 21h10a2 2 0 002-2V5a2 2 0 00-2-2H7a2 2 0 00-2 2v14a2 2 0 002 2z"/></svg>
+    Voir budgets partagés
+  </a>
 </div>
+
+<?php
+// Filtrer les demandes de suppression depuis la liste complète
+$deletionRequests = array_filter($users, fn($u) => !empty($u['deletion_requested']));
+?>
+<?php if (!empty($deletionRequests)): ?>
+<div class="alert alert-warning" style="margin-bottom:1.5rem">
+  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+  <div style="flex:1">
+    <strong><?= count($deletionRequests) ?> demande(s) de suppression en attente :</strong>
+    <?php foreach ($deletionRequests as $r): ?>
+    <div style="display:flex;align-items:center;gap:.75rem;margin-top:.6rem;padding:.6rem;background:rgba(255,179,71,.08);border-radius:6px">
+      <span style="flex:1;font-size:.875rem"><?= e($r['name']) ?> <span style="color:var(--text-s)">&lt;<?= e($r['email']) ?>&gt;</span></span>
+      <form method="POST" action="<?= BASE_URL ?>/admin/users/approve-deletion/<?= $r['id'] ?>" style="display:inline">
+        <?= csrfField() ?>
+        <button class="btn btn-danger btn-sm" data-confirm="Supprimer définitivement le compte de <?= e($r['name']) ?> ?">Approuver</button>
+      </form>
+      <form method="POST" action="<?= BASE_URL ?>/admin/users/reject-deletion/<?= $r['id'] ?>" style="display:inline">
+        <?= csrfField() ?>
+        <button class="btn btn-ghost btn-sm">Refuser</button>
+      </form>
+    </div>
+    <?php endforeach; ?>
+  </div>
+</div>
+<?php endif; ?>
 
 <div class="card" style="padding:0">
   <div class="table-wrap">

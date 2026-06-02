@@ -129,6 +129,41 @@ class TransactionController
         redirect('/transactions');
     }
 
+    /** Export CSV des transactions (§13 bonus CdC) */
+    public function exportCsv(): void
+    {
+        $userId = Auth::user()['id'];
+        $filters = [
+            'type'        => sanitize($_GET['type']        ?? ''),
+            'category_id' => (int)($_GET['category_id']   ?? 0) ?: null,
+            'date_from'   => sanitize($_GET['date_from']   ?? ''),
+            'date_to'     => sanitize($_GET['date_to']     ?? ''),
+        ];
+        $transactions = $this->txModel->allForUser($userId, array_filter($filters));
+
+        $filename = 'transactions_' . date('Y-m-d') . '.csv';
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="' . $filename . '"');
+        header('Pragma: no-cache');
+
+        $out = fopen('php://output', 'w');
+        // BOM UTF-8 pour Excel
+        fputs($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['Date', 'Type', 'Catégorie', 'Description', 'Montant (MAD)'], ';');
+
+        foreach ($transactions as $tx) {
+            fputcsv($out, [
+                $tx['date'],
+                $tx['type'] === 'income' ? 'Revenu' : 'Dépense',
+                $tx['category_name'] ?? 'Sans catégorie',
+                $tx['description'] ?? '',
+                number_format((float)$tx['amount'], 2, ',', ' '),
+            ], ';');
+        }
+        fclose($out);
+        exit;
+    }
+
     private function validate(array $data): array
     {
         $errors = [];

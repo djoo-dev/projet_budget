@@ -183,6 +183,17 @@ class BudgetController
             Session::flash('error', 'Vous êtes déjà propriétaire de ce budget.');
         } else {
             $this->budgetModel->addMember((int)$id, $invitee['id']);
+            
+            // Créer une notification pour l'utilisateur invité
+            require_once ROOT_PATH . '/app/models/Alert.php';
+            $alertModel = new Alert();
+            $alertModel->create(
+                $invitee['id'],
+                (int)$id,
+                'info',
+                "Vous avez été ajouté au budget partagé \"{$budget['name']}\" par " . Auth::user()['name'] . "."
+            );
+
             Session::flash('success', $invitee['name'] . ' a été ajouté au budget.');
         }
 

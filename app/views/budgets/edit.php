@@ -36,9 +36,9 @@ require_once ROOT_PATH . '/app/views/templates/header.php';
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Plafond total (MAD) *</label>
+          <label class="form-label">Plafond total (TND) *</label>
           <div class="input-group">
-            <span class="input-prefix">MAD</span>
+            <span class="input-prefix">TND</span>
             <input type="number" name="total_limit" step="0.01" min="1" class="form-control" value="<?= e($budget['total_limit']) ?>" required>
           </div>
         </div>
@@ -69,7 +69,7 @@ require_once ROOT_PATH . '/app/views/templates/header.php';
           <span style="flex:1;font-size:.85rem"><?= e($c['name']) ?></span>
           <input type="number" name="cat_limits[<?= $c['id'] ?>]" step="0.01" min="0"
                  class="form-control" style="width:110px;padding:.4rem .6rem;font-size:.82rem"
-                 placeholder="MAD" value="<?= e($limitsMap[$c['id']] ?? '') ?>">
+                 placeholder="TND" value="<?= e($limitsMap[$c['id']] ?? '') ?>">
         </div>
         <?php endforeach; ?>
       </div>

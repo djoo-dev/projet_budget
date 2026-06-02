@@ -121,7 +121,7 @@ $currentUser = Auth::user();
       <div class="form-group">
         <label class="form-label">Email de l'utilisateur</label>
         <input type="email" name="email" class="form-control" placeholder="utilisateur@exemple.com" required>
-        <p class="form-hint">L'utilisateur doit avoir un compte BudgetWise.</p>
+        <p class="form-hint">L'utilisateur doit avoir un compte Stouchi.</p>
       </div>
       <div style="display:flex;gap:.75rem;justify-content:flex-end">
         <button type="button" class="btn btn-ghost" onclick="document.getElementById('inviteModal').classList.remove('open')">Annuler</button>
@@ -169,10 +169,13 @@ const gaugeCtx = document.getElementById('gaugeChart');
 const pct = <?= $percent ?>;
 const colors = { success:'#00D4AA', warning:'#FFB347', danger:'#FF6B6B' };
 const status = pct >= 100 ? 'danger' : (pct >= 80 ? 'warning' : 'success');
+const isLightMode = document.body.classList.contains('light-mode');
+const emptyBg = isLightMode ? 'rgba(0,0,0,0.05)' : 'rgba(255,255,255,0.05)';
+
 new Chart(gaugeCtx, {
   type: 'doughnut',
   data: {
-    datasets: [{ data:[pct, 100-pct], backgroundColor:[colors[status],'rgba(255,255,255,0.05)'],
+    datasets: [{ data:[pct, 100-pct], backgroundColor:[colors[status], emptyBg],
       borderColor:'transparent', borderWidth:0 }]
   },
   options: { cutout:'80%', responsive:false, plugins:{ legend:{display:false}, tooltip:{enabled:false} } }

@@ -84,6 +84,52 @@ class UserController
         redirect('/profile');
     }
 
+    /** Demander la suppression du compte (§5.2 CdC) */
+    public function requestDeletion(): void
+    {
+        verifyCsrf();
+        $userId = Auth::user()['id'];
+        $this->userModel->requestDeletion($userId);
+
+        // Notifier TOUS les admins via le système d'alertes
+        require_once ROOT_PATH . '/app/models/Alert.php';
+        $alertModel = new Alert();
+        $userName   = Auth::user()['name'];
+        $admins     = $this->userModel->allAdmins();
+        foreach ($admins as $admin) {
+            $alertModel->create(
+                $admin['id'], null, 'warning',
+                "Demande de suppression de compte reçue de : $userName"
+            );
+        }
+
+        Session::flash('success', 'Votre demande de suppression de compte a été envoyée. Un administrateur traitera votre demande.');
+        redirect('/profile');
+    }
+
+    /** Annuler la demande de suppression */
+    public function cancelDeletion(): void
+    {
+        verifyCsrf();
+        $userId = Auth::user()['id'];
+        $this->userModel->cancelDeletion($userId);
+
+        // Informer les admins de l'annulation
+        require_once ROOT_PATH . '/app/models/Alert.php';
+        $alertModel = new Alert();
+        $userName   = Auth::user()['name'];
+        $admins     = $this->userModel->allAdmins();
+        foreach ($admins as $admin) {
+            $alertModel->create(
+                $admin['id'], null, 'info',
+                "$userName a annulé sa demande de suppression de compte."
+            );
+        }
+
+        Session::flash('success', 'Votre demande de suppression a été annulée.');
+        redirect('/profile');
+    }
+
     private function uploadAvatar(array $file): ?string
     {
         $allowed   = ['image/jpeg','image/png','image/gif','image/webp'];
